@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Empregos Itapetininga - Trabalho Escolar</title>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --info: #17a2b8;
+            --warning: #ffc107;
+            --bg: #f4f7f6;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); margin: 0; padding: 0; scroll-behavior: smooth; }
+        header { background: var(--primary); color: white; padding: 30px 15px; text-align: center; }
+        .main-container { max-width: 900px; margin: 20px auto; padding: 15px; }
+        h2 { border-bottom: 2px solid var(--primary); padding-bottom: 10px; color: var(--primary); margin-top: 40px; }
+
+        /* FILTROS DE CATEGORIA */
+        .filtros-container { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 25px; justify-content: center; }
+        .btn-filtro { 
+            padding: 10px 20px; border-radius: 20px; border: 2px solid var(--primary);
+            background: white; color: var(--primary); cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        .btn-filtro.ativo, .btn-filtro:hover { background: var(--primary); color: white; }
+
+        /* LISTA DE VAGAS */
+        .vaga-card { 
+            background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; 
+            display: flex; flex-direction: column; border-left: 8px solid var(--primary);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (min-width: 768px) { .vaga-card { flex-direction: row; justify-content: space-between; align-items: center; } }
+        .vaga-detalhes h3 { margin: 0; color: #333; }
+        .vaga-detalhes p { margin: 5px 0; color: #666; font-size: 0.9rem; }
+        .tag { background: #eee; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+
+        /* FORMULÁRIOS */
+        .painel-box { background: #fff; padding: 30px; border-radius: 12px; margin-top: 30px; border: 1px solid #ddd; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .admin-bg { border-top: 5px solid var(--warning); background-color: #fffdf5; }
+        .form-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 600px) { .form-grid { grid-template-columns: 1fr 1fr; } .full { grid-column: span 2; } }
+        label { font-weight: bold; font-size: 0.85rem; margin-bottom: 5px; display: block; color: #444; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .btn-primario { background: var(--primary); color: white; border: none; padding: 15px; width: 100%; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-primario:hover { filter: brightness(1.2); }
+        .btn-admin { background: #343a40; }
+        .btn-candidatar { background: var(--success); color: white; padding: 10px 15px; border-radius: 5px; border: none; cursor: pointer; font-weight: bold; }
+
+        footer { text-align: center; padding: 40px; color: #aaa; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>💼 ItapeVagas</h1>
+    <p>Portal de Oportunidades de Itapetininga</p>
+</header>
+
+<div class="main-container">
+
+    <section>
+        <h2 style="text-align: center; border: none;">O que você procura?</h2>
+        <div class="filtros-container">
+            <button class="btn-filtro ativo" onclick="filtrarVagas('Todos', this)">Todos</button>
+            <button class="btn-filtro" onclick="filtrarVagas('Comércio', this)">Comércio</button>
+            <button class="btn-filtro" onclick="filtrarVagas('Indústria', this)">Indústria</button>
+            <button class="btn-filtro" onclick="filtrarVagas('Serviços', this)">Serviços</button>
+            <button class="btn-filtro" onclick="filtrarVagas('Tecnologia', this)">Tecnologia</button>
+        </div>
+    </section>
+
+    <section>
+        <h2>Vagas em Destaque</h2>
+        <div id="lista-vagas"></div>
+    </section>
+
+    <section class="painel-box" id="secao-cadastro">
+        <h2>📝 Candidatar-se</h2>
+        <p id="instrucao">Escolha uma vaga acima para preencher automaticamente.</p>
+        <form class="form-grid" id="form-candidato">
+            <div class="campo-grupo"><label>Cargo</label><input type="text" id="campo-cargo" readonly></div>
+            <div class="campo-grupo"><label>Setor</label><input type="text" id="campo-setor-txt" readonly></div>
+            <div class="campo-grupo"><label>Nome Completo</label><input type="text" id="campo-nome"></div>
+            <div class="campo-grupo"><label>Anexar Currículo (PDF/DOC)</label><input type="file" id="campo-file"></div>
+            <button type="button" class="btn-primario full" onclick="enviarCandidatura()">Enviar Candidatura</button>
+        </form>
+    </section>
+
+    <section class="painel-box admin-bg">
+        <h2>📢 Publicar Nova Vaga (Empresas)</h2>
+        <form class="form-grid" id="form-admin">
+            <div class="campo-grupo"><label>Título</label><input type="text" id="nova-vaga-titulo"></div>
+            <div class="campo-grupo">
+                <label>Setor</label>
+                <select id="nova-vaga-setor">
+                    <option value="Comércio">Comércio</option>
+                    <option value="Indústria">Indústria</option>
+                    <option value="Serviços">Serviços</option>
+                    <option value="Tecnologia">Tecnologia</option>
+                </select>
+            </div>
+            <div class="campo-grupo"><label>Empresa</label><input type="text" id="nova-vaga-empresa"></div>
+            <div class="campo-grupo"><label>Salário</label><input type="text" id="nova-vaga-salario" placeholder="Ex: R$ 2.000,00"></div>
+            <button type="button" class="btn-primario btn-admin full" onclick="publicarVaga()">Publicar Agora no Site</button>
+        </form>
+    </section>
+
+</div>
+
+<footer>Projeto Escolar - 2026</footer>
+
+<script>
+    // 1. BANCO DE DADOS
+    let bancoVagas = [
+        { titulo: "Vendedor de Loja", empresa: "Havan Itapetininga", setor: "Comércio", salario: "R$ 1.800,00", local: "Centro" },
+        { titulo: "Operador de Máquina", empresa: "3M Brasil", setor: "Indústria", salario: "R$ 2.400,00", local: "Distrito" },
+        { titulo: "Desenvolvedor Júnior", empresa: "ItapeTech", setor: "Tecnologia", salario: "R$ 3.500,00", local: "Remoto" }
+    ];
+
+    // 2. FUNÇÃO PARA RENDERIZAR VAGAS COM FILTRO
+    function atualizarListaVagas(categoria = "Todos") {
+        const lista = document.getElementById('lista-vagas');
+        lista.innerHTML = "";
+
+        const vagasFiltradas = categoria === "Todos" 
+            ? bancoVagas 
+            : bancoVagas.filter(v => v.setor === categoria);
+
+        if(vagasFiltradas.length === 0) {
+            lista.innerHTML = "<p style='text-align:center; color:#999;'>Nenhuma vaga encontrada nesta categoria.</p>";
+            return;
+        }
+
+        vagasFiltradas.forEach(vaga => {
+            lista.innerHTML += `
+                <div class="vaga-card">
+                    <div class="vaga-detalhes">
+                        <span class="tag">${vaga.setor}</span>
+                        <h3>${vaga.titulo}</h3>
+                        <p><strong>${vaga.empresa}</strong> | ${vaga.salario}</p>
+                    </div>
+                    <button class="btn-candidatar" onclick="preencher('${vaga.titulo}', '${vaga.setor}')">Candidatar</button>
+                </div>
+            `;
+        });
+    }
+
+    // 3. LOGICA DOS FILTROS
+    function filtrarVagas(setor, botao) {
+        // Estilo dos botões
+        document.querySelectorAll('.btn-filtro').forEach(btn => btn.classList.remove('ativo'));
+        botao.classList.add('ativo');
+        
+        // Filtra a lista
+        atualizarListaVagas(setor);
+    }
+
+    // 4. PREENCHIMENTO AUTOMÁTICO
+    function preencher(titulo, setor) {
+        document.getElementById('campo-cargo').value = titulo;
+        document.getElementById('campo-setor-txt').value = setor;
+        document.getElementById('instrucao').innerHTML = "✨ Você escolheu: <b>" + titulo + "</b>";
+        document.getElementById('secao-cadastro').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 5. PUBLICAR NOVA VAGA
+    function publicarVaga() {
+        const titulo = document.getElementById('nova-vaga-titulo').value;
+        const setor = document.getElementById('nova-vaga-setor').value;
+        const empresa = document.getElementById('nova-vaga-empresa').value;
+        const salario = document.getElementById('nova-vaga-salario').value;
+
+        if(!titulo || !empresa) return alert("Preencha os dados da vaga!");
+
+        bancoVagas.unshift({ titulo, setor, empresa, salario });
+        atualizarListaVagas();
+        document.getElementById('form-admin').reset();
+        alert("Vaga postada com sucesso!");
+    }
+
+    function enviarCandidatura() {
+        const nome = document.getElementById('campo-nome').value;
+        if(!nome) return alert("Digite seu nome!");
+        alert("Currículo de " + nome + " enviado com sucesso!");
+        document.getElementById('form-candidato').reset();
+    }
+
+    // Inicialização
+    window.onload = () => atualizarListaVagas();
+</script>
+
+</body>
+</html>
